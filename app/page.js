@@ -296,6 +296,48 @@ const CONTACT_SERVICES = [
 const WHATSAPP_RAW_NUMBER = "55 18 26 94 46";
 const CONTACT_EMAIL = "erika.mendoza1203@gmail.com";
 
+const PROJECT_IMAGE_PATHS = {
+  medysan: [
+    { label: "Papelería MEDYSAN sobre mesa clara", src: "/proyectos/papeleria-medysan-mesa-clara-1.png" },
+    { label: "Recepción dental moderna con logo MEDYSAN", src: "/proyectos/recepcion-dental-logo-medysan-2.png" },
+    { label: "Bordado MEDYSAN en uniforme clínico", src: "/proyectos/bordado-medysan-uniforme-clinico-3.png" },
+    { label: "Kit de bienvenida dental MEDYSAN", src: "/proyectos/kit-bienvenida-dental-medysan-4.png" },
+    { label: "Manual de identidad visual MEDYSAN", src: "/proyectos/manual-identidad-visual-medysan-5.png" },
+    { label: "Mockup de redes sociales para Medysan", src: "/proyectos/mockup-redes-sociales-medysan-6.png" }
+  ],
+  rolex: [{ label: "Anuncio Rolex en avenida urbana", src: "/proyectos/anuncio-rolex-avenida-urbana.png" }],
+  volaris: [{ label: "Espectacular de Volaris en CDMX", src: "/proyectos/espectacular-volaris-cdmx.png" }],
+  "el-signo-de-la-calle": [
+    { label: "El signo de la calle sobre piedra", src: "/proyectos/el-signo-de-la-calle-sobre-piedra.png" }
+  ],
+  aluna: [{ label: "Mockup de Alúna en Instagram", src: "/proyectos/mockup-aluna-instagram.png" }],
+  dove: [
+    { label: "Tu momento, tu piel, tu cuidado", src: "/proyectos/tu-momento-tu-piel-tu-cuidado.png" },
+    { label: "Mockup de smartphone mostrando anuncio Dove", src: "/proyectos/mockup-smartphone-anuncio-dove.png" }
+  ],
+  "coco-y-cafe": [{ label: "Coco y café para tu ritual", src: "/proyectos/coco-cafe-ritual.png" }],
+  "la-calma-de-lo-simple": [{ label: "La calma de lo simple", src: "/proyectos/la-calma-de-lo-simple.png" }],
+  "suavidad-floral": [{ label: "Suavidad floral para tu rutina", src: "/proyectos/suavidad-floral-rutina.png" }],
+  "bodegon-calabazas-velas": [
+    { label: "Bodegón de calabazas y velas", src: "/proyectos/bodegon-calabazas-velas.png" }
+  ],
+  catrina: [{ label: "Catrina enmarcada en galería contemporánea", src: "/proyectos/catrina-enmarcada-galeria-contemporanea.png" }],
+  "pasaporte-terror": [
+    { label: "Mockup editorial del pasaporte del terror", src: "/proyectos/mockup-editorial-pasaporte-terror.png" }
+  ],
+  "mision-internacional": [
+    { label: "Maqueta de Instagram con Misión Kenya 2027", src: "/proyectos/maqueta-instagram-mision-kenya-2027.png" },
+    { label: "Misión en Kenia en Instagram", src: "/proyectos/mision-kenia-instagram.png" }
+  ],
+  "moda-viva": [
+    { label: "Laptop plateada con tienda MODAVIVA", src: "/proyectos/laptop-plateada-tienda-modaviva-1.png" },
+    { label: "Mockup móvil de tienda MODAVIVA", src: "/proyectos/mockup-movil-tienda-modaviva-2.png" },
+    { label: "Mockup móvil de Modaviva en negro", src: "/proyectos/mockup-movil-modaviva-negro-3.png" },
+    { label: "Tablet MODAVIVA, moda con propósito", src: "/proyectos/tablet-modaviva-moda-con-proposito-4.png" },
+    { label: "MODAVIVA diseño web con propósito", src: "/proyectos/modaviva-diseno-web-con-proposito.png" }
+  ]
+};
+
 function normalizeName(value) {
   return value
     .normalize("NFD")
@@ -371,61 +413,23 @@ function makePlaceholderCanvas(project, width = 900, height = 620) {
 }
 
 function buildProjects() {
-  const { resolve } = createFileResolver(AVAILABLE_PROJECT_FILES);
+  const orderedProjects = [
+    ...FEATURED_GROUPS.map((project) => ({ ...project, isFeatured: true })),
+    ...LEGACY_PROJECTS.map((project) => ({ ...project, isFeatured: false }))
+  ];
 
-  const featured = FEATURED_GROUPS.map((group) => {
-    const images = group.images
-      .map((entry) => {
-        const fileName = resolve(entry.hints);
-        if (!fileName) return null;
-        return {
-          id: `${group.id}-${normalizeName(entry.label).replace(/\s+/g, "-")}`,
-          label: entry.label,
-          fileName,
-          src: fileToPublicUrl(fileName)
-        };
-      })
-      .filter(Boolean);
-
-    return {
-      id: group.id,
-      title: group.title,
-      category: group.category,
-      shortDescription: group.shortDescription,
-      longDescription: group.longDescription,
-      coverImage: images[0] ?? null,
-      images,
-      isFeatured: true,
-      palette: ["#493326", "#d99a8c", "#c85f3c"]
-    };
-  });
-
-  const featuredWithFiles = featured.filter((project) => project.images.length > 0);
-  const featuredWithoutFiles = featured.filter((project) => project.images.length === 0);
-
-  const legacy = LEGACY_PROJECTS.map((project) => {
-    const images = (project.images ?? [])
-      .map((entry) => {
-        const fileName = resolve(entry.hints);
-        if (!fileName) return null;
-        return {
-          id: `${project.id}-${normalizeName(entry.label).replace(/\s+/g, "-")}`,
-          label: entry.label,
-          fileName,
-          src: fileToPublicUrl(fileName)
-        };
-      })
-      .filter(Boolean);
-
+  return orderedProjects.map((project) => {
+    const explicitImages = (PROJECT_IMAGE_PATHS[project.id] ?? []).map((image, index) => ({
+      id: `${project.id}-img-${index + 1}`,
+      label: image.label,
+      src: image.src
+    }));
     return {
       ...project,
-      coverImage: images[0] ?? null,
-      images,
-      isFeatured: false
+      images: explicitImages,
+      coverImage: explicitImages[0] ?? null
     };
   });
-
-  return [...featuredWithFiles, ...legacy, ...featuredWithoutFiles];
 }
 
 function ProjectCover({ project }) {
