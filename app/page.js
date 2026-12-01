@@ -1,263 +1,699 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-const projects = [
+const AVAILABLE_PROJECT_FILES = [
+  "Laptop plateada con tienda MODAVIVA-1.png",
+  "Mockup móvil de tienda MODAVIVA-2.png",
+  "Mockup móvil de Modaviva en negro-3.png",
+  "Tablet MODAVIVA, moda con propósito-4.png",
+  "MODAVIVA_ diseño web con propósito.png",
+  "Mockup editorial del pasaporte del terror.png",
+  "Misión en Kenia en Instagram.png",
+  "Maqueta de Instagram con Misión Kenya 2027.png",
+  "Tu momento, tu piel, tu cuidado.png",
+  "Mockup de redes sociales para Medysan-6.png",
+  "Mockup de Alúna en Instagram.png",
+  "El signo de la calle sobre piedra.png",
+  "Coco y café para tu ritual.png",
+  "Suavidad floral para tu rutina.png",
+  "Recepción dental moderna con logo MEDYSAN-2.png",
+  "Papelería MEDYSAN sobre mesa clara-1.png",
+  "Mockup de smartphone mostrando anuncio Dove.png",
+  "Manual de identidad visual MEDYSAN-5.png",
+  "La calma de lo simple.png",
+  "Kit de bienvenida dental MEDYSAN-4.png",
+  "Espectacular de Volaris en CDMX.png",
+  "Catrina enmarcada en galería contemporánea.png",
+  "Bordado MEDYSAN en uniforme clínico-3.png",
+  "Bodegón de calabazas y velas.png",
+  "Anuncio Rolex en avenida urbana.png"
+];
+
+const FEATURED_GROUPS = [
   {
-    title: "Pasaporte del terror",
-    category: "Diseno editorial",
-    year: "2026",
-    description:
-      "Diseno editorial inspirado en relatos de terror. El proyecto reune portadas, sinopsis y recursos graficos en una publicacion con una direccion visual comun.",
-    palette: ["#493326", "#596447", "#d99a8c"],
-    motif: "book"
+    id: "medysan",
+    title: "MEDYSAN",
+    category: "Identidad visual",
+    shortDescription:
+      "Identidad visual para una marca dental, aplicada en papelería, espacios, uniformes y comunicación digital.",
+    longDescription:
+      "Proyecto de identidad visual para MEDYSAN. La galería reúne aplicaciones de la marca en papelería, recepción, uniforme clínico, kit de bienvenida, manual de identidad y redes sociales, para mostrar cómo funciona en distintos formatos.",
+    images: [
+      { label: "Papelería MEDYSAN sobre mesa clara", hints: ["papeleria medysan sobre mesa clara"] },
+      { label: "Recepción dental moderna con logo MEDYSAN", hints: ["recepcion dental moderna con logo medysan"] },
+      { label: "Bordado MEDYSAN en uniforme clínico", hints: ["bordado medysan en uniforme clinico"] },
+      { label: "Kit de bienvenida dental MEDYSAN", hints: ["kit de bienvenida dental medysan"] },
+      { label: "Manual de identidad visual MEDYSAN", hints: ["manual de identidad visual medysan"] },
+      { label: "Mockup de redes sociales para Medysan", hints: ["mockup de redes sociales para medysan"] }
+    ]
   },
   {
-    title: "Mapa de Huilango 1590",
-    category: "Vectorizacion - Desarrollo cultural",
-    year: "2026",
-    description:
-      "Vectorizacion de un mapa historico. El trabajo conserva irregularidades y detalles del original mientras explora como traducir una imagen de baja resolucion a un lenguaje vectorial.",
-    palette: ["#596447", "#e5d5c9", "#c85f3c"],
-    motif: "map"
+    id: "rolex",
+    title: "Rolex",
+    category: "Diseño publicitario",
+    shortDescription:
+      "Propuesta de anuncio para Rolex presentada en un soporte publicitario urbano.",
+    longDescription:
+      "Pieza publicitaria centrada en la presentación del reloj mediante un fondo oscuro y luces doradas. El mockup muestra su aplicación en un anuncio urbano.",
+    images: [{ label: "Anuncio Rolex en avenida urbana", hints: ["anuncio rolex en avenida urbana"] }]
   },
   {
-    title: "Canalizacion de perros",
-    category: "Investigacion - Experiencia",
-    year: "2026",
-    description:
-      "Proyecto de diseno centrado en ayudar a las personas a tomar decisiones informadas al encontrar un perro en situacion de calle y canalizarlo con opciones adecuadas.",
-    palette: ["#d99a8c", "#493326", "#e5d5c9"],
-    motif: "route"
+    id: "volaris",
+    title: "Volaris",
+    category: "Diseño publicitario",
+    shortDescription:
+      "Propuesta gráfica para Volaris aplicada en un espectacular urbano.",
+    longDescription:
+      "Exploración de una pieza publicitaria para gran formato. El mockup permite observar la composición y la jerarquía de la información en un soporte exterior.",
+    images: [{ label: "Espectacular de Volaris en CDMX", hints: ["espectacular de volaris en cdmx"] }]
   },
   {
-    title: "Mision internacional",
-    category: "Comunicacion - Motion",
-    year: "2026",
-    description:
-      "Pieza audiovisual para comunicar una mision internacional en Kenia mediante narracion, mapas, fotografias y recursos animados de tono calido.",
-    palette: ["#c85f3c", "#e5d5c9", "#596447"],
-    motif: "sun"
+    id: "el-signo-de-la-calle",
+    title: "El signo de la calle",
+    category: "Diseño editorial",
+    shortDescription:
+      "Proyecto editorial presentado mediante un mockup de la publicación.",
+    longDescription:
+      "Presentación de El signo de la calle en un contexto físico para mostrar la portada y la apariencia de la publicación.",
+    images: [{ label: "El signo de la calle sobre piedra", hints: ["el signo de la calle sobre piedra"] }]
   },
   {
-    title: "Dia del Padrino",
-    category: "Campana - Diseno grafico",
-    year: "2026",
-    description:
-      "Piezas de comunicacion para una venta de aguas frescas. La jerarquia prioriza los sabores, tamanos y precios para facilitar su lectura en pantalla e impresion.",
-    palette: ["#596447", "#e5d5c9", "#d99a8c"],
-    motif: "menu"
+    id: "aluna",
+    title: "Alúna",
+    category: "Diseño para redes sociales",
+    shortDescription:
+      "Pieza de comunicación digital para Alúna presentada en Instagram.",
+    longDescription:
+      "Aplicación de una pieza gráfica de Alúna en una publicación de Instagram. El mockup muestra cómo se presenta el diseño dentro de la interfaz móvil.",
+    images: [{ label: "Mockup de Alúna en Instagram", hints: ["mockup de aluna en instagram"] }]
   },
   {
-    title: "Moda Viva",
-    category: "Diseno web - Prototipo",
-    year: "2026",
-    description:
-      "Exploracion de una tienda digital para una marca de moda sustentable, con navegacion de productos, tallas y contenido editorial.",
-    palette: ["#e83f6f", "#161616", "#e5d5c9"],
-    motif: "fashion"
+    id: "dove",
+    title: "Dove",
+    category: "Diseño publicitario",
+    shortDescription:
+      "Propuesta publicitaria para Dove y su adaptación a una publicación móvil.",
+    longDescription:
+      "El proyecto presenta una pieza publicitaria de Dove y su aplicación en un smartphone, para observar la composición tanto en el anuncio como dentro de un formato digital.",
+    images: [
+      { label: "Tu momento, tu piel, tu cuidado", hints: ["tu momento tu piel tu cuidado"] },
+      { label: "Mockup de smartphone mostrando anuncio Dove", hints: ["mockup de smartphone mostrando anuncio dove"] }
+    ]
   },
   {
-    title: "PetLovers MX",
-    category: "Diseno web - Prototipo",
-    year: "2026",
-    description:
-      "Propuesta de sitio para una tienda y clinica veterinaria, con informacion de servicios y agenda de citas presenciales.",
-    palette: ["#2874a6", "#f3ce49", "#f7f4ec"],
-    motif: "pet"
+    id: "coco-y-cafe",
+    title: "Coco y café",
+    category: "Diseño publicitario",
+    shortDescription:
+      "Anuncio de producto con una composición centrada en coco y café.",
+    longDescription:
+      "Pieza publicitaria que presenta el producto junto con elementos de coco y café. La composición relaciona el envase con los ingredientes mostrados en el anuncio.",
+    images: [{ label: "Coco y café para tu ritual", hints: ["coco y cafe para tu ritual"] }]
   },
   {
-    title: "Identidad ERAZ",
-    category: "Branding - Identidad visual",
-    year: "2026",
-    description:
-      "Construccion de la marca personal ERAZ: un estudio creativo de comunicacion visual con una identidad calida, versatil e intencional.",
-    palette: ["#493326", "#d99a8c", "#c85f3c"],
-    motif: "eraz"
+    id: "la-calma-de-lo-simple",
+    title: "La calma de lo simple",
+    category: "Diseño publicitario",
+    shortDescription:
+      "Pieza publicitaria con fotografía y texto en una composición de tonos claros.",
+    longDescription:
+      "Propuesta gráfica que organiza la fotografía y el mensaje mediante una composición de tonos claros y espacios amplios.",
+    images: [{ label: "La calma de lo simple", hints: ["la calma de lo simple"] }]
+  },
+  {
+    id: "suavidad-floral",
+    title: "Suavidad floral",
+    category: "Diseño publicitario",
+    shortDescription:
+      "Anuncio de producto con elementos florales y una paleta rosa.",
+    longDescription:
+      "Pieza publicitaria que combina la imagen del producto con flores y tonos rosas. La composición mantiene el envase y el mensaje como elementos principales.",
+    images: [{ label: "Suavidad floral para tu rutina", hints: ["suavidad floral para tu rutina"] }]
+  },
+  {
+    id: "bodegon-calabazas-velas",
+    title: "Bodegón de calabazas y velas",
+    category: "Ilustración",
+    shortDescription:
+      "Bodegón presentado como una pieza enmarcada en un espacio de exhibición.",
+    longDescription:
+      "Presentación del bodegón de calabazas y velas mediante un mockup enmarcado, para mostrar la pieza y su relación visual con un espacio de exhibición.",
+    images: [{ label: "Bodegón de calabazas y velas", hints: ["bodegon de calabazas y velas"] }]
+  },
+  {
+    id: "catrina",
+    title: "Catrina",
+    category: "Ilustración",
+    shortDescription:
+      "Ilustración de una catrina presentada en un espacio de galería.",
+    longDescription:
+      "Aplicación de la ilustración de una catrina en un mockup enmarcado. La vista permite observar la obra dentro de un espacio de exhibición.",
+    images: [{ label: "Catrina enmarcada en galería contemporánea", hints: ["catrina enmarcada en galeria contemporanea"] }]
   }
 ];
 
-function makeArt(project, w = 720, h = 500) {
+const LEGACY_PROJECTS = [
+  {
+    id: "pasaporte-terror",
+    title: "Pasaporte del terror",
+    category: "Diseño editorial",
+    shortDescription:
+      "Diseño editorial inspirado en relatos de terror con una dirección visual común.",
+    longDescription:
+      "Proyecto editorial inspirado en relatos de terror. Reúne portadas, sinopsis y recursos gráficos en una publicación con dirección visual común.",
+    palette: ["#493326", "#596447", "#d99a8c"],
+    images: [
+      {
+        label: "Mockup editorial del pasaporte del terror",
+        hints: ["mockup editorial del pasaporte del terror"]
+      }
+    ]
+  },
+  {
+    id: "mision-internacional",
+    title: "Misión internacional",
+    category: "Comunicación · Motion",
+    shortDescription:
+      "Pieza audiovisual con narración, mapas y recursos animados de tono cálido.",
+    longDescription:
+      "Pieza audiovisual para comunicar una misión internacional mediante narración, mapas, fotografías y recursos animados.",
+    palette: ["#c85f3c", "#e5d5c9", "#596447"],
+    images: [
+      {
+        label: "Maqueta de Instagram con Misión Kenya 2027",
+        hints: ["maqueta de instagram con mision kenya 2027"]
+      },
+      {
+        label: "Misión en Kenia en Instagram",
+        hints: ["mision en kenia en instagram"]
+      }
+    ]
+  },
+  {
+    id: "moda-viva",
+    title: "Moda Viva",
+    category: "Diseño web · Prototipo",
+    shortDescription:
+      "Exploración de tienda digital para moda sustentable con enfoque editorial.",
+    longDescription:
+      "Exploración de una tienda digital para una marca de moda sustentable, con navegación de productos, tallas y contenido editorial.",
+    palette: ["#e83f6f", "#161616", "#e5d5c9"],
+    images: [
+      {
+        label: "Laptop plateada con tienda MODAVIVA",
+        hints: ["laptop plateada con tienda modaviva"]
+      },
+      {
+        label: "Mockup móvil de tienda MODAVIVA",
+        hints: ["mockup movil de tienda modaviva"]
+      },
+      {
+        label: "Mockup móvil de Modaviva en negro",
+        hints: ["mockup movil de modaviva en negro"]
+      },
+      {
+        label: "Tablet MODAVIVA, moda con propósito",
+        hints: ["tablet modaviva moda con proposito"]
+      },
+      {
+        label: "MODAVIVA diseño web con propósito",
+        hints: ["modaviva diseno web con proposito"]
+      }
+    ]
+  },
+  
+];
+
+const MODAL_FOCUSABLE =
+  'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+const DESIGNER_PORTRAIT = "/estudio/Erika.png";
+
+const SPECIALTY_ITEMS = [
+  {
+    id: "ilustracion",
+    label: "Ilustración",
+    heading: "También diseño desde el dibujo.",
+    description:
+      "Trabajo con ilustración en acrílico y acuarela, además de explorar cómo integrarla en piezas gráficas."
+  },
+  {
+    id: "fotografia",
+    label: "Fotografía",
+    heading: "Observar también es parte de diseñar.",
+    description:
+      "La fotografía es otra de las disciplinas que exploro y que forma parte de mi trabajo visual."
+  },
+  {
+    id: "editorial",
+    label: "Editorial",
+    heading: "Dar orden a lo que queremos contar.",
+    description:
+      "Me interesa organizar texto e imagen mediante la composición, la jerarquía y el ritmo de las páginas."
+  }
+];
+
+const PROCESS_STEPS = [
+  {
+    id: "conversamos",
+    number: "01",
+    title: "Conversamos",
+    description:
+      "Me cuentas qué necesitas, a quién quieres llegar y qué te gustaría comunicar. A partir de eso, definimos el punto de partida."
+  },
+  {
+    id: "exploramos",
+    number: "02",
+    title: "Exploramos",
+    description:
+      "Reunimos referencias y probamos ideas para encontrar una dirección visual relacionada con tu proyecto."
+  },
+  {
+    id: "disenamos",
+    number: "03",
+    title: "Diseñamos",
+    description:
+      "Desarrollo la propuesta y sus aplicaciones para que puedas ver cómo funciona en los formatos que necesitas."
+  },
+  {
+    id: "afinamos",
+    number: "04",
+    title: "Afinamos",
+    description:
+      "Revisamos la propuesta, ajustamos los detalles y preparo los archivos acordados para la entrega."
+  }
+];
+
+const CONTACT_SERVICES = [
+  "Identidad visual",
+  "Editorial",
+  "Digital",
+  "Web",
+  "Fotografía"
+];
+
+const WHATSAPP_RAW_NUMBER = "55 18 26 94 46";
+const CONTACT_EMAIL = "erika.mendoza1203@gmail.com";
+
+function normalizeName(value) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\.[a-z0-9]+$/i, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function createFileResolver(files) {
+  const index = files.map((name) => ({ name, normalized: normalizeName(name) }));
+  const used = new Set();
+
+  const resolve = (hints) => {
+    for (const hint of hints) {
+      const normalizedHint = normalizeName(hint);
+      const match = index.find((entry) => !used.has(entry.name) && entry.normalized.includes(normalizedHint));
+      if (match) {
+        used.add(match.name);
+        return match.name;
+      }
+    }
+    return null;
+  };
+
+  return { resolve };
+}
+
+function fileToPublicUrl(fileName) {
+  return `/Proyectos/${encodeURIComponent(fileName).replace(/%2F/g, "/")}`;
+}
+
+function makePlaceholderCanvas(project, width = 900, height = 620) {
   const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const x = canvas.getContext("2d");
-  if (!x) return canvas;
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) return canvas;
 
-  const [a, b, d] = project.palette;
-  x.fillStyle = a;
-  x.fillRect(0, 0, w, h);
+  const palette = project.palette ?? ["#493326", "#d99a8c", "#c85f3c"];
+  const [base, accent, stroke] = palette;
 
-  const grad = x.createLinearGradient(0, 0, w, h);
-  grad.addColorStop(0, "rgba(255,255,255,.16)");
-  grad.addColorStop(1, "rgba(0,0,0,.12)");
-  x.fillStyle = grad;
-  x.fillRect(0, 0, w, h);
+  context.fillStyle = base;
+  context.fillRect(0, 0, width, height);
+  const gradient = context.createLinearGradient(0, 0, width, height);
+  gradient.addColorStop(0, "rgba(255,255,255,.2)");
+  gradient.addColorStop(1, "rgba(0,0,0,.16)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, width, height);
 
-  x.save();
-  x.globalAlpha = 0.85;
+  context.strokeStyle = "rgba(244,236,229,.36)";
+  context.lineWidth = 2;
+  context.strokeRect(28, 28, width - 56, height - 56);
 
-  if (project.motif === "book") {
-    x.fillStyle = "#e5d5c9";
-    x.translate(w * 0.5, h * 0.52);
-    x.rotate(-0.08);
-    x.fillRect(-w * 0.22, -h * 0.31, w * 0.43, h * 0.62);
-    x.fillStyle = b;
-    x.fillRect(-w * 0.19, -h * 0.28, w * 0.37, h * 0.18);
-    x.fillStyle = d;
-    x.beginPath();
-    x.arc(w * 0.05, h * 0.02, Math.min(w, h) * 0.12, 0, 7);
-    x.fill();
-    x.restore();
-    x.save();
-  }
+  context.fillStyle = accent;
+  context.beginPath();
+  context.arc(width * 0.22, height * 0.32, Math.min(width, height) * 0.14, 0, Math.PI * 2);
+  context.fill();
 
-  if (project.motif === "map") {
-    x.strokeStyle = "#e5d5c9";
-    x.lineWidth = 2;
-    x.beginPath();
-    for (let i = 0; i < 18; i += 1) {
-      const xx = w * (0.22 + Math.sin(i * 1.8) * 0.2 + i * 0.018);
-      const yy = h * (0.14 + i * 0.045);
-      if (i) x.lineTo(xx, yy);
-      else x.moveTo(xx, yy);
-    }
-    x.stroke();
-    x.fillStyle = d;
-    for (let i = 0; i < 14; i += 1) {
-      x.beginPath();
-      x.arc(w * (0.2 + (i % 5) * 0.13), h * (0.18 + Math.floor(i / 5) * 0.2), 3 + (i % 3), 0, 7);
-      x.fill();
-    }
-    x.restore();
-    x.save();
-  }
+  context.fillStyle = stroke;
+  context.beginPath();
+  context.arc(width * 0.72, height * 0.68, Math.min(width, height) * 0.18, 0, Math.PI * 2);
+  context.fill();
 
-  if (project.motif === "route") {
-    x.strokeStyle = "#493326";
-    x.lineWidth = 11;
-    x.lineCap = "round";
-    x.beginPath();
-    x.moveTo(w * 0.18, h * 0.75);
-    x.bezierCurveTo(w * 0.4, h * 0.12, w * 0.62, h * 0.94, w * 0.83, h * 0.28);
-    x.stroke();
-    x.fillStyle = "#f4ece5";
-    [
-      [0.18, 0.75],
-      [0.83, 0.28]
-    ].forEach((p) => {
-      x.beginPath();
-      x.arc(w * p[0], h * p[1], 14, 0, 7);
-      x.fill();
-    });
-    x.restore();
-    x.save();
-  }
-
-  if (project.motif === "sun") {
-    x.fillStyle = "#e5d5c9";
-    x.beginPath();
-    x.arc(w * 0.72, h * 0.3, h * 0.18, 0, 7);
-    x.fill();
-    x.strokeStyle = "rgba(244,236,229,.8)";
-    x.lineWidth = 2;
-    for (let i = 0; i < 4; i += 1) {
-      x.beginPath();
-      x.moveTo(w * 0.1, h * (0.3 + i * 0.13));
-      x.quadraticCurveTo(w * 0.5, h * (0.2 + i * 0.14), w * 0.9, h * (0.45 + i * 0.07));
-      x.stroke();
-    }
-    x.restore();
-    x.save();
-  }
-
-  if (project.motif === "menu") {
-    x.fillStyle = "#f4ece5";
-    x.fillRect(w * 0.15, h * 0.17, w * 0.7, h * 0.66);
-    x.fillStyle = a;
-    x.fillRect(w * 0.21, h * 0.23, w * 0.58, h * 0.09);
-    x.fillStyle = d;
-    for (let i = 0; i < 3; i += 1) {
-      x.beginPath();
-      x.arc(w * (0.28 + i * 0.22), h * 0.52, 22, 0, 7);
-      x.fill();
-    }
-    x.fillStyle = b;
-    x.fillRect(w * 0.22, h * 0.71, w * 0.56, h * 0.035);
-    x.restore();
-    x.save();
-  }
-
-  if (project.motif === "fashion") {
-    x.fillStyle = "#f4ece5";
-    x.beginPath();
-    x.moveTo(w * 0.48, h * 0.18);
-    x.lineTo(w * 0.36, h * 0.31);
-    x.lineTo(w * 0.42, h * 0.44);
-    x.lineTo(w * 0.34, h * 0.79);
-    x.lineTo(w * 0.67, h * 0.79);
-    x.lineTo(w * 0.58, h * 0.44);
-    x.lineTo(w * 0.65, h * 0.31);
-    x.lineTo(w * 0.53, h * 0.18);
-    x.closePath();
-    x.fill();
-    x.strokeStyle = b;
-    x.lineWidth = 3;
-    x.stroke();
-    x.restore();
-    x.save();
-  }
-
-  if (project.motif === "pet") {
-    x.fillStyle = "#f7f4ec";
-    x.beginPath();
-    x.arc(w * 0.5, h * 0.52, h * 0.25, 0, 7);
-    x.fill();
-    x.fillStyle = d;
-    [-0.13, 0.13].forEach((v) => {
-      x.beginPath();
-      x.arc(w * (0.5 + v), h * 0.48, 6, 0, 7);
-      x.fill();
-    });
-    x.beginPath();
-    x.arc(w * 0.5, h * 0.58, 8, 0, 7);
-    x.fill();
-    x.restore();
-    x.save();
-  }
-
-  if (project.motif === "eraz") {
-    x.strokeStyle = "#f4ece5";
-    x.lineWidth = 4;
-    x.beginPath();
-    x.arc(w * 0.5, h * 0.5, h * 0.28, 0, 7);
-    x.stroke();
-    x.strokeStyle = d;
-    x.beginPath();
-    x.arc(w * 0.5, h * 0.5, h * 0.19, 0, 7);
-    x.stroke();
-    x.restore();
-    x.save();
-  }
-
-  x.globalAlpha = 1;
-  x.fillStyle = "rgba(244,236,229,.72)";
-  x.font = "600 13px Poppins, sans-serif";
-  x.fillText(project.category.toUpperCase(), 30, h - 60);
-  x.fillStyle = "#f4ece5";
-  x.font = "500 30px Poppins, sans-serif";
-  x.fillText(project.title, 30, h - 27);
-  x.restore();
+  context.fillStyle = "#f4ece5";
+  context.font = "600 22px Poppins, sans-serif";
+  context.fillText((project.category || "Portafolio").toUpperCase(), 48, height - 88);
+  context.font = "500 44px Poppins, sans-serif";
+  context.fillText(project.title, 48, height - 36);
 
   return canvas;
 }
 
+function buildProjects() {
+  const { resolve } = createFileResolver(AVAILABLE_PROJECT_FILES);
+
+  const featured = FEATURED_GROUPS.map((group) => {
+    const images = group.images
+      .map((entry) => {
+        const fileName = resolve(entry.hints);
+        if (!fileName) return null;
+        return {
+          id: `${group.id}-${normalizeName(entry.label).replace(/\s+/g, "-")}`,
+          label: entry.label,
+          fileName,
+          src: fileToPublicUrl(fileName)
+        };
+      })
+      .filter(Boolean);
+
+    return {
+      id: group.id,
+      title: group.title,
+      category: group.category,
+      shortDescription: group.shortDescription,
+      longDescription: group.longDescription,
+      coverImage: images[0] ?? null,
+      images,
+      isFeatured: true,
+      palette: ["#493326", "#d99a8c", "#c85f3c"]
+    };
+  });
+
+  const featuredWithFiles = featured.filter((project) => project.images.length > 0);
+  const featuredWithoutFiles = featured.filter((project) => project.images.length === 0);
+
+  const legacy = LEGACY_PROJECTS.map((project) => {
+    const images = (project.images ?? [])
+      .map((entry) => {
+        const fileName = resolve(entry.hints);
+        if (!fileName) return null;
+        return {
+          id: `${project.id}-${normalizeName(entry.label).replace(/\s+/g, "-")}`,
+          label: entry.label,
+          fileName,
+          src: fileToPublicUrl(fileName)
+        };
+      })
+      .filter(Boolean);
+
+    return {
+      ...project,
+      coverImage: images[0] ?? null,
+      images,
+      isFeatured: false
+    };
+  });
+
+  return [...featuredWithFiles, ...legacy, ...featuredWithoutFiles];
+}
+
+function ProjectCover({ project }) {
+  const canvasRef = useCallback(
+    (element) => {
+      if (!element || project.coverImage) return;
+      const context = element.getContext("2d");
+      const art = makePlaceholderCanvas(project, 960, 620);
+      element.width = art.width;
+      element.height = art.height;
+      context?.drawImage(art, 0, 0);
+    },
+    [project]
+  );
+
+  if (project.coverImage) {
+    return (
+      <img
+        src={project.coverImage.src}
+        alt={project.coverImage.label}
+        loading="lazy"
+        decoding="async"
+        className="project-cover-image"
+      />
+    );
+  }
+
+  return <canvas ref={canvasRef} className="project-cover-image" aria-hidden="true" />;
+}
+
 export default function Home() {
-  const initialized = useRef(false);
+  const projects = useMemo(() => buildProjects(), []);
+  const projectById = useMemo(
+    () =>
+      projects.reduce((acc, project) => {
+        acc[project.id] = project;
+        return acc;
+      }, {}),
+    [projects]
+  );
+
+  const [activeView, setActiveView] = useState("gallery");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [isCompactHeader, setIsCompactHeader] = useState(false);
+  const [mobileTopMenuOpen, setMobileTopMenuOpen] = useState(false);
+  const [activeSpecialty, setActiveSpecialty] = useState(SPECIALTY_ITEMS[0].id);
+  const [activeProcessStep, setActiveProcessStep] = useState(PROCESS_STEPS[0].id);
+  const [selectedService, setSelectedService] = useState(CONTACT_SERVICES[0]);
+  const [selectedProjectId, setSelectedProjectId] = useState(null);
+  const [lightboxImage, setLightboxImage] = useState(null);
+
+  const selectedProject = selectedProjectId ? projectById[selectedProjectId] : null;
+  const selectedSpecialty =
+    SPECIALTY_ITEMS.find((item) => item.id === activeSpecialty) ?? SPECIALTY_ITEMS[0];
+  const selectedStep =
+    PROCESS_STEPS.find((item) => item.id === activeProcessStep) ?? PROCESS_STEPS[0];
+  const hasRealContactDestination = true;
+  const whatsappUrl = useMemo(() => {
+    const digits = WHATSAPP_RAW_NUMBER.replace(/\D/g, "");
+    const phone = digits.length === 10 ? `52${digits}` : digits;
+    const message = `Hola, Eri. Vi tu portafolio de ERAZ y me gustaría platicar contigo sobre un proyecto de ${selectedService}.`;
+    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+  }, [selectedService]);
+
+  const mailToUrl = useMemo(() => {
+    const subject = `Proyecto de ${selectedService} | ERAZ`;
+    const body = `Hola, Eri:\n\nVi tu portafolio de ERAZ y me gustaría platicar contigo sobre un proyecto de ${selectedService}.`;
+    return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }, [selectedService]);
+  const openerRef = useRef(null);
+  const detailDialogRef = useRef(null);
+  const detailCloseRef = useRef(null);
+  const lightboxRef = useRef(null);
+  const lightboxCloseRef = useRef(null);
+  const previousActiveElementRef = useRef(null);
+
+  const sphereCanvasRef = useRef(null);
+  const gallerySectionRef = useRef(null);
+  const projectsSectionRef = useRef(null);
+  const aboutSectionRef = useRef(null);
+  const orbitApiRef = useRef({ start: () => {}, stop: () => {} });
+  const openProjectRef = useRef(() => {});
+  const activeViewRef = useRef("gallery");
+
+  const openProject = useCallback((projectId, triggerElement) => {
+    if (!projectById[projectId]) return;
+    openerRef.current = triggerElement ?? null;
+    setSelectedProjectId(projectId);
+    setLightboxImage(null);
+  }, [projectById]);
+
+  const closeProject = useCallback(() => {
+    setSelectedProjectId(null);
+    setLightboxImage(null);
+  }, []);
+
+  openProjectRef.current = openProject;
 
   useEffect(() => {
-    if (initialized.current) return;
-    initialized.current = true;
+    const hash = window.location.hash.slice(1);
+    if (["gallery", "projects", "about"].includes(hash)) {
+      setActiveView(hash);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const hash = window.location.hash.slice(1);
+      if (["gallery", "projects", "about"].includes(hash)) {
+        setActiveView(hash);
+      }
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  useEffect(() => {
+    if (window.location.hash !== `#${activeView}`) {
+      window.history.replaceState(null, "", `#${activeView}`);
+    }
+  }, [activeView]);
+
+  useEffect(() => {
+    activeViewRef.current = activeView;
+    setMenuOpen(false);
+    setMobileTopMenuOpen(false);
+    if (activeView === "gallery") orbitApiRef.current.start();
+    else orbitApiRef.current.stop();
+  }, [activeView]);
+
+  useEffect(() => {
+    const sectionMap = {
+      gallery: gallerySectionRef.current,
+      projects: projectsSectionRef.current,
+      about: aboutSectionRef.current
+    };
+    const activeSection = sectionMap[activeView] ?? null;
+    if (!activeSection) {
+      setIsCompactHeader(false);
+      return undefined;
+    }
+
+    const updateCompactState = () => {
+      const scrollTop = activeSection.scrollTop ?? 0;
+      setIsCompactHeader((previous) => {
+        if (!previous && scrollTop > 80) return true;
+        if (previous && scrollTop < 30) return false;
+        return previous;
+      });
+    };
+
+    updateCompactState();
+    activeSection.addEventListener("scroll", updateCompactState, { passive: true });
+
+    return () => {
+      activeSection.removeEventListener("scroll", updateCompactState);
+    };
+  }, [activeView]);
+
+  useEffect(() => {
+    if (isCompactHeader) {
+      setMenuOpen(false);
+    } else {
+      setMobileTopMenuOpen(false);
+    }
+  }, [isCompactHeader]);
+
+  useEffect(() => {
+    if (!mobileTopMenuOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setMobileTopMenuOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [mobileTopMenuOpen]);
+
+  useEffect(() => {
+    if (!selectedProject) return undefined;
+
+    previousActiveElementRef.current = document.activeElement;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+    const previousBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+
+    const focusDialog = () => {
+      detailCloseRef.current?.focus();
+    };
+    const frame = requestAnimationFrame(focusDialog);
+
+    const trapFocus = (event) => {
+      if (event.key === "Escape") {
+        if (lightboxImage) setLightboxImage(null);
+        else closeProject();
+        return;
+      }
+
+      if (event.key !== "Tab" || !detailDialogRef.current) return;
+      const focusable = Array.from(detailDialogRef.current.querySelectorAll(MODAL_FOCUSABLE)).filter(
+        (element) => !element.hasAttribute("disabled")
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", trapFocus);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", trapFocus);
+      document.documentElement.style.overflow = previousHtmlOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+      const opener = openerRef.current;
+      if (opener && typeof opener.focus === "function") {
+        opener.focus();
+      } else if (previousActiveElementRef.current?.focus) {
+        previousActiveElementRef.current.focus();
+      }
+    };
+  }, [selectedProject, closeProject, lightboxImage]);
+
+  useEffect(() => {
+    if (!lightboxImage) return undefined;
+
+    const frame = requestAnimationFrame(() => {
+      lightboxCloseRef.current?.focus();
+    });
+
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setLightboxImage(null);
+        return;
+      }
+      if (event.key !== "Tab" || !lightboxRef.current) return;
+      const focusable = Array.from(lightboxRef.current.querySelectorAll(MODAL_FOCUSABLE)).filter(
+        (element) => !element.hasAttribute("disabled")
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [lightboxImage]);
+
+  useEffect(() => {
+    const canvas = sphereCanvasRef.current;
+    if (!canvas) return undefined;
 
     let active = true;
     let raf = null;
@@ -268,121 +704,18 @@ export default function Home() {
     let raycaster = null;
     let mouse = null;
     const meshes = [];
-    let dragging = false;
-    let moved = false;
-    let prev = { x: 0, y: 0 };
     let velocity = { x: 0, y: 0 };
-    let downAt = null;
-    let startRender = () => {};
-    let stopRender = () => {};
+    let dragging = false;
+    let dragDistance = 0;
+    let previousPoint = { x: 0, y: 0 };
 
     const listeners = [];
-    const addListener = (el, type, fn, options) => {
-      el.addEventListener(type, fn, options);
-      listeners.push(() => el.removeEventListener(type, fn, options));
+    const addListener = (element, event, handler, options) => {
+      element.addEventListener(event, handler, options);
+      listeners.push(() => element.removeEventListener(event, handler, options));
     };
 
-    const addGrid = (openDetail) => {
-      const grid = document.getElementById("projectGrid");
-      if (!grid) return;
-
-      projects.forEach((p, i) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "project-card";
-        btn.innerHTML =
-          '<span class="project-visual"><canvas></canvas><span class="card-index">0' +
-          (i + 1) +
-          '</span><span class="view-pill">Ver</span></span><span class="card-meta"><span class="card-title"></span><span class="card-category"></span></span>';
-        const title = btn.querySelector(".card-title");
-        const category = btn.querySelector(".card-category");
-        const can = btn.querySelector("canvas");
-        if (!title || !category || !can) return;
-
-        title.textContent = p.title;
-        category.textContent = p.category;
-
-        const ctx = can.getContext("2d");
-        const art = makeArt(p);
-        can.width = art.width;
-        can.height = art.height;
-        if (ctx) ctx.drawImage(art, 0, 0);
-
-        addListener(btn, "click", () => openDetail(i));
-        grid.appendChild(btn);
-      });
-    };
-
-    const menuPanel = document.getElementById("menuPanel");
-    const menuToggle = document.getElementById("menuToggle");
-    const backdrop = document.getElementById("detailBackdrop");
-    const detailMeta = document.getElementById("detailMeta");
-    const detailTitle = document.getElementById("detailTitle");
-    const detailText = document.getElementById("detailText");
-    const detailCover = document.getElementById("detailCover");
-    const detailClose = document.getElementById("detailClose");
-    const gallery = document.getElementById("gallery");
-    const canvas = document.getElementById("sphere");
-    if (!menuPanel || !menuToggle || !backdrop || !detailMeta || !detailTitle || !detailText || !detailCover || !detailClose || !gallery || !canvas) {
-      return undefined;
-    }
-
-    const openDetail = (i) => {
-      const p = projects[i];
-      if (!p) return;
-      detailMeta.textContent = `${p.category} - ${p.year}`;
-      detailTitle.textContent = p.title;
-      detailText.textContent = p.description;
-      detailCover.replaceChildren();
-      detailCover.appendChild(makeArt(p, 900, 380));
-      backdrop.classList.add("open");
-    };
-
-    const closeDetail = () => {
-      backdrop.classList.remove("open");
-    };
-
-    const views = ["gallery", "projects", "about"];
-    const switchView = (name) => {
-      let target = name;
-      if (!views.includes(target)) target = "gallery";
-      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === target));
-      document.querySelectorAll(".dock [data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === target));
-      menuPanel.classList.remove("open");
-
-      if (window.location.hash !== `#${target}`) {
-        window.history.replaceState(null, "", `#${target}`);
-      }
-      if (target === "gallery") {
-        startRender();
-      } else {
-        stopRender();
-      }
-    };
-
-    addGrid(openDetail);
-
-    addListener(detailClose, "click", closeDetail);
-    addListener(backdrop, "click", (e) => {
-      if (e.target === backdrop) closeDetail();
-    });
-    addListener(window, "keydown", (e) => {
-      if (e.key === "Escape") {
-        closeDetail();
-        menuPanel.classList.remove("open");
-      }
-    });
-    addListener(menuToggle, "click", () => menuPanel.classList.toggle("open"));
-    document.querySelectorAll("[data-view]").forEach((btn) => {
-      addListener(btn, "click", () => switchView(btn.dataset.view));
-    });
-    addListener(window, "hashchange", () => switchView(window.location.hash.slice(1)));
-
-    if (window.location.hash && views.includes(window.location.hash.slice(1))) {
-      switchView(window.location.hash.slice(1));
-    }
-
-    const initThree = async () => {
+    const run = async () => {
       try {
         const THREE = await import("three");
         if (!active) return;
@@ -398,275 +731,630 @@ export default function Home() {
 
         scene = new THREE.Scene();
         camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 100);
-        camera.position.z = 10;
         group = new THREE.Group();
         scene.add(group);
         raycaster = new THREE.Raycaster();
         mouse = new THREE.Vector2();
 
-        projects.forEach((p, i) => {
-          const tex = new THREE.CanvasTexture(makeArt(p, 720, 500));
-          tex.colorSpace = THREE.SRGBColorSpace;
-          const mat = new THREE.MeshBasicMaterial({
-            map: tex,
+        const loadImage = (src) =>
+          new Promise((resolve, reject) => {
+            const image = new Image();
+            image.decoding = "async";
+            image.onload = () => resolve(image);
+            image.onerror = reject;
+            image.src = src;
+          });
+
+        const makeCoverTexture = async (project) => {
+          if (!project.coverImage) {
+            return makePlaceholderCanvas(project, 900, 620);
+          }
+          try {
+            const image = await loadImage(project.coverImage.src);
+            const textureCanvas = document.createElement("canvas");
+            textureCanvas.width = 900;
+            textureCanvas.height = 620;
+            const ctx = textureCanvas.getContext("2d");
+            if (!ctx) return makePlaceholderCanvas(project, 900, 620);
+            ctx.fillStyle = "#f4ece5";
+            ctx.fillRect(0, 0, textureCanvas.width, textureCanvas.height);
+            const scale = Math.min(
+              textureCanvas.width / image.width,
+              textureCanvas.height / image.height
+            );
+            const drawWidth = image.width * scale;
+            const drawHeight = image.height * scale;
+            const offsetX = (textureCanvas.width - drawWidth) / 2;
+            const offsetY = (textureCanvas.height - drawHeight) / 2;
+            ctx.drawImage(image, offsetX, offsetY, drawWidth, drawHeight);
+            return textureCanvas;
+          } catch (_error) {
+            return makePlaceholderCanvas(project, 900, 620);
+          }
+        };
+
+        for (const project of projects) {
+          const textureCanvas = await makeCoverTexture(project);
+          if (!active) return;
+          const texture = new THREE.CanvasTexture(textureCanvas);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          const material = new THREE.MeshBasicMaterial({
+            map: texture,
             transparent: true,
             side: THREE.DoubleSide
           });
-          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.22), mat);
-          const n = projects.length;
-          const y = 1 - (2 * (i + 0.5)) / n;
-          const r = Math.sqrt(1 - y * y);
-          const a = Math.PI * (3 - Math.sqrt(5)) * i;
-          mesh.position.set(Math.cos(a) * r * 3.75, y * 3.75, Math.sin(a) * r * 3.75);
-          mesh.userData.index = i;
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.2), material);
+          mesh.userData.projectId = project.id;
           group.add(mesh);
           meshes.push(mesh);
-        });
+        }
+
+        const layoutOrbit = () => {
+          if (!camera) return;
+
+          const narrow = window.innerWidth < 640;
+          const vh = window.innerHeight;
+          const hero = document.querySelector(".hero-copy")?.getBoundingClientRect();
+          const logo = document.querySelector(".brand")?.getBoundingClientRect();
+          const dock = document.querySelector(".dock")?.getBoundingClientRect();
+          const hint = document.querySelector(".sphere-hint")?.getBoundingClientRect();
+
+          camera.aspect = window.innerWidth / window.innerHeight;
+          const tanV = Math.tan((52 * Math.PI) / 180 / 2);
+          const tanH = tanV * camera.aspect;
+          let distance = narrow ? 13.5 : 11.6;
+          camera.position.z = distance;
+          camera.updateProjectionMatrix();
+
+          const topBoundary = logo ? logo.bottom + 16 : vh * 0.18;
+          const bottomBoundary = hint ? hint.top - 16 : dock ? dock.top - 16 : vh * 0.82;
+          const heroTop = hero ? hero.top - 14 : vh * 0.36;
+          const heroBottom = hero ? hero.bottom + 14 : vh * 0.6;
+
+          const toNdc = (y) => 1 - (2 * y) / vh;
+          const frontDepth = distance - 0.24;
+          const yFromNdc = (ndc) => ndc * frontDepth * tanV;
+
+          const upperNdc = (toNdc(topBoundary) + toNdc(heroTop)) / 2;
+          const lowerNdc = (toNdc(heroBottom) + toNdc(bottomBoundary)) / 2;
+          const yUpper = yFromNdc(upperNdc);
+          const yLower = yFromNdc(lowerNdc);
+
+          const radiusX = (narrow ? 0.82 : 0.72) * distance * tanH;
+          const radiusZ = narrow ? 0.24 : 0.32;
+          const perBand = Math.ceil(meshes.length / 2);
+
+          meshes.forEach((mesh, index) => {
+            const isUpperBand = index % 2 === 0;
+            const slot = Math.floor(index / 2);
+            const angleShift = isUpperBand ? 0.26 : 0.26 + Math.PI / Math.max(perBand, 1);
+            const angle = (slot / Math.max(perBand, 1)) * Math.PI * 2 + angleShift;
+            mesh.position.set(
+              Math.cos(angle) * radiusX,
+              isUpperBand ? yUpper : yLower,
+              Math.sin(angle) * radiusZ
+            );
+          });
+        };
 
         const resize = () => {
           if (!renderer || !camera) return;
-          camera.aspect = window.innerWidth / window.innerHeight;
-          camera.position.z = window.innerWidth < 600 ? 11.7 : 10;
-          camera.updateProjectionMatrix();
+          layoutOrbit();
           renderer.setSize(window.innerWidth, window.innerHeight);
         };
 
-        addListener(window, "resize", resize);
-
-        const setMouse = (e) => {
+        const setPointer = (event) => {
           const rect = canvas.getBoundingClientRect();
-          mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-          mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+          mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
         };
 
-        function renderLoop() {
-          if (!renderer || !group || !camera || !gallery.classList.contains("active")) return;
+        const renderLoop = () => {
+          if (!renderer || !camera || !group) return;
           raf = requestAnimationFrame(renderLoop);
+          if (activeViewRef.current !== "gallery") return;
+
           if (!dragging) {
             group.rotation.y += velocity.x;
             group.rotation.x += velocity.y;
             velocity.x *= 0.96;
             velocity.y *= 0.96;
-            if (Math.abs(velocity.x) + Math.abs(velocity.y) < 0.0005) group.rotation.y += 0.0005;
+            if (group.rotation.x > 0.05) {
+              group.rotation.x = 0.05;
+              velocity.y = Math.min(0, velocity.y);
+            } else if (group.rotation.x < -0.05) {
+              group.rotation.x = -0.05;
+              velocity.y = Math.max(0, velocity.y);
+            }
+            if (Math.abs(velocity.x) + Math.abs(velocity.y) < 0.0004) {
+              group.rotation.y += 0.00045;
+            }
           }
-          meshes.forEach((m) => m.quaternion.copy(camera.quaternion));
-          renderer.render(scene, camera);
-        }
 
-        startRender = () => {
+          const yaw = group.rotation.y;
+          meshes.forEach((mesh) => {
+            const worldX = mesh.position.x * Math.cos(yaw) + mesh.position.z * Math.sin(yaw);
+            mesh.quaternion.copy(group.quaternion).invert();
+            mesh.rotateY(Math.max(-0.18, Math.min(0.18, worldX * 0.018)));
+          });
+
+          renderer.render(scene, camera);
+        };
+
+        orbitApiRef.current.start = () => {
           if (!raf) renderLoop();
         };
-        stopRender = () => {
+        orbitApiRef.current.stop = () => {
           if (raf) {
             cancelAnimationFrame(raf);
             raf = null;
           }
         };
 
-        addListener(canvas, "pointerdown", (e) => {
+        addListener(canvas, "pointerdown", (event) => {
           dragging = true;
-          moved = false;
-          prev = { x: e.clientX, y: e.clientY };
-          downAt = { x: e.clientX, y: e.clientY };
-          canvas.setPointerCapture(e.pointerId);
+          dragDistance = 0;
+          previousPoint = { x: event.clientX, y: event.clientY };
+          canvas.setPointerCapture(event.pointerId);
         });
 
-        addListener(canvas, "pointermove", (e) => {
-          if (!group || !mouse) return;
-          setMouse(e);
-          if (!dragging) return;
-          const dx = e.clientX - prev.x;
-          const dy = e.clientY - prev.y;
-          if (Math.abs(e.clientX - downAt.x) + Math.abs(e.clientY - downAt.y) > 5) moved = true;
-          group.rotation.y += dx * 0.006;
-          group.rotation.x += dy * 0.006;
-          velocity = { x: dx * 0.0007, y: dy * 0.0007 };
-          prev = { x: e.clientX, y: e.clientY };
+        addListener(canvas, "pointermove", (event) => {
+          if (!dragging || !group) return;
+          const deltaX = event.clientX - previousPoint.x;
+          const deltaY = event.clientY - previousPoint.y;
+          dragDistance += Math.abs(deltaX) + Math.abs(deltaY);
+          group.rotation.y += deltaX * 0.006;
+          group.rotation.x = Math.max(-0.05, Math.min(0.05, group.rotation.x + deltaY * 0.006));
+          velocity = { x: deltaX * 0.0007, y: deltaY * 0.0007 };
+          previousPoint = { x: event.clientX, y: event.clientY };
         });
 
-        addListener(canvas, "pointerup", (e) => {
+        addListener(canvas, "pointerup", (event) => {
           if (!camera || !raycaster || !mouse) return;
           dragging = false;
-          if (!moved) {
-            setMouse(e);
-            raycaster.setFromCamera(mouse, camera);
-            const hits = raycaster.intersectObjects(meshes);
-            if (hits.length) openDetail(hits[0].object.userData.index);
+          if (dragDistance > 7) return;
+          setPointer(event);
+          raycaster.setFromCamera(mouse, camera);
+          const hits = raycaster.intersectObjects(meshes);
+          if (hits.length > 0) {
+            const hitProjectId = hits[0].object.userData.projectId;
+            openProjectRef.current(hitProjectId, canvas);
           }
         });
 
         addListener(
           canvas,
           "wheel",
-          (e) => {
+          (event) => {
             if (!group) return;
-            group.rotation.y += e.deltaY * 0.0005;
+            group.rotation.y += event.deltaY * 0.0005;
           },
           { passive: true }
         );
 
-        startRender();
+        addListener(window, "resize", resize);
+        resize();
+        orbitApiRef.current.start();
       } catch (_error) {
         canvas.style.display = "none";
       }
     };
 
-    initThree();
+    run();
 
     return () => {
       active = false;
-      stopRender();
-      listeners.forEach((dispose) => dispose());
+      orbitApiRef.current.stop();
+      listeners.forEach((unsubscribe) => unsubscribe());
       if (renderer) renderer.dispose();
-      initialized.current = false;
     };
-  }, []);
+  }, [projects]);
+
+  const switchView = (viewName) => {
+    setMenuOpen(false);
+    setMobileTopMenuOpen(false);
+    setActiveView(viewName);
+  };
+
+  const handleContactAction = () => {
+    if (!hasRealContactDestination) return;
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+  };
+
+  const bottomNavTabIndex = isCompactHeader ? -1 : 0;
 
   return (
-    <div id="app">
+    <div id="app" className={isCompactHeader ? "compact-header" : ""}>
       <div className="grain" />
 
-      <header>
-        <a className="brand" href="#gallery" aria-label="ERAZ, inicio">
-          <span className="brandmark">E</span>
-          <span className="brand-text">
-            <span className="brand-name">ERAZ</span>
-            <span className="brand-caption">estudio creativo</span>
-          </span>
+      <header className={`site-header ${isCompactHeader ? "compact" : ""}`}>
+        <a className="brand" href="#gallery" aria-label="ERAZ, inicio" onClick={() => switchView("gallery")}>
+          <img src="/eraz-logo.png" alt="ERAZ" />
         </a>
-        <div className="top-note">Diseno con intencion - Mexico</div>
+        <div className="top-note">Diseño con intención · México</div>
       </header>
 
+      <div className={`top-compact-bar ${isCompactHeader ? "visible" : ""}`} aria-hidden={!isCompactHeader}>
+        <button
+          type="button"
+          className="top-compact-logo"
+          onClick={() => switchView("gallery")}
+          tabIndex={isCompactHeader ? 0 : -1}
+          aria-label="Ir a Galería"
+        >
+          <img src="/eraz-logo.png" alt="ERAZ" />
+        </button>
+
+        <div className="top-compact-links" role="navigation" aria-label="Navegación superior">
+          <button
+            type="button"
+            className={activeView === "gallery" ? "active" : ""}
+            onClick={() => switchView("gallery")}
+            tabIndex={isCompactHeader ? 0 : -1}
+          >
+            Galería
+          </button>
+          <button
+            type="button"
+            className={activeView === "projects" ? "active" : ""}
+            onClick={() => switchView("projects")}
+            tabIndex={isCompactHeader ? 0 : -1}
+          >
+            Proyectos
+          </button>
+          <button
+            type="button"
+            className={activeView === "about" ? "active" : ""}
+            onClick={() => switchView("about")}
+            tabIndex={isCompactHeader ? 0 : -1}
+          >
+            Estudio
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="top-compact-menu-toggle"
+          aria-label="Abrir menú superior"
+          aria-expanded={mobileTopMenuOpen}
+          aria-controls="mobileTopCompactMenu"
+          tabIndex={isCompactHeader ? 0 : -1}
+          onClick={() => setMobileTopMenuOpen((value) => !value)}
+        >
+          Menú
+        </button>
+      </div>
+
+      <div
+        id="mobileTopCompactMenu"
+        className={`top-compact-mobile-panel ${isCompactHeader && mobileTopMenuOpen ? "open" : ""}`}
+        aria-hidden={!isCompactHeader || !mobileTopMenuOpen}
+      >
+        <button type="button" onClick={() => switchView("gallery")} tabIndex={isCompactHeader && mobileTopMenuOpen ? 0 : -1}>
+          Galería
+        </button>
+        <button type="button" onClick={() => switchView("projects")} tabIndex={isCompactHeader && mobileTopMenuOpen ? 0 : -1}>
+          Proyectos
+        </button>
+        <button type="button" onClick={() => switchView("about")} tabIndex={isCompactHeader && mobileTopMenuOpen ? 0 : -1}>
+          Estudio
+        </button>
+      </div>
+
       <main>
-        <section id="gallery" className="view active" aria-label="Galeria de proyectos">
-          <canvas id="sphere" />
+        <section
+          id="gallery"
+          ref={gallerySectionRef}
+          className={`view ${activeView === "gallery" ? "active" : ""}`}
+          aria-label="Galería de proyectos"
+        >
+          <canvas id="sphere" ref={sphereCanvasRef} />
           <div className="hero-copy">
-            <div className="eyebrow">Estudio creativo - Comunicacion visual</div>
+            <div className="eyebrow">Estudio creativo · Comunicación visual</div>
             <h1>
-              Diseno que <em>conecta</em>
+              Diseño que <em>conecta</em>
               <br />y diferencia.
             </h1>
-            <p>Ideas, proyectos y exploraciones visuales de ERAZ. Gira la esfera y descubre el trabajo.</p>
+            <p>Ideas, proyectos y exploraciones visuales de ERAZ. Gira la órbita y descubre el trabajo.</p>
           </div>
           <div className="sphere-hint">
             <i /> arrastra para explorar <i />
           </div>
         </section>
 
-        <section id="projects" className="view" aria-label="Indice de proyectos">
+        <section
+          id="projects"
+          ref={projectsSectionRef}
+          className={`view ${activeView === "projects" ? "active" : ""}`}
+          aria-label="Índice de proyectos"
+        >
           <div className="section-head">
             <div>
-              <div className="eyebrow">Seleccion de proyectos</div>
+              <div className="eyebrow">Selección de proyectos</div>
               <h2>
                 Hecho con
                 <br />
-                intencion.
+                intención.
               </h2>
             </div>
             <p>
-              Una seleccion de trabajos academicos y exploraciones de comunicacion visual. Cada proyecto parte de un contexto y una necesidad distinta.
+              Una selección de portafolio académico en comunicación visual. Cada proyecto conserva su contexto y su aplicación principal.
             </p>
           </div>
-          <div className="project-grid" id="projectGrid" />
+
+          <div className="project-grid" id="projectGrid">
+            {projects.map((project, index) => (
+              <article key={project.id} className="project-card-wrap">
+                <button
+                  type="button"
+                  className="project-card"
+                  onClick={(event) => openProject(project.id, event.currentTarget)}
+                >
+                  <span className="project-visual">
+                    <span className="project-visual-inner">
+                      <ProjectCover project={project} />
+                    </span>
+                    <span className="card-index">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="view-pill">Ver</span>
+                  </span>
+                </button>
+                <div className="card-meta">
+                  <h3 className="card-title">{project.title}</h3>
+                  <p className="card-category">{project.category}</p>
+                </div>
+                <p className="project-summary">{project.shortDescription}</p>
+              </article>
+            ))}
+          </div>
         </section>
 
-        <section id="about" className="view" aria-label="Acerca de ERAZ">
+        <section
+          id="about"
+          ref={aboutSectionRef}
+          className={`view ${activeView === "about" ? "active" : ""}`}
+          aria-label="Acerca de ERAZ"
+        >
           <div className="about-wrap">
             <div className="about-intro">
-              <div className="eyebrow">ERAZ - Estudio creativo</div>
+              <div className="eyebrow">ERAZ · Estudio creativo</div>
               <h2>
                 Entender primero.
                 <br />
-                <span>Disenar con intencion.</span>
+                <span>Diseñar con intención.</span>
               </h2>
               <p>
-                ERAZ transforma ideas de emprendimientos y marcas en propuestas visuales estrategicas, versatiles y sensibles. El proceso empieza por comprender que necesita comunicar cada proyecto.
+                ERAZ transforma ideas de emprendimientos y marcas en propuestas visuales estratégicas, versátiles y sensibles. El proceso empieza por comprender qué necesita comunicar cada proyecto.
               </p>
             </div>
 
-            <div className="orbit-stage" aria-hidden="true">
-              <div className="orb">ERAZ</div>
-            </div>
-
-            <div className="about-details">
-              <div className="about-block">
-                <h3>Enfoque</h3>
-                <p>
-                  Creatividad con direccion, atencion al detalle y soluciones que equilibran lo visual con lo funcional. Cada decision responde a una necesidad concreta.
-                </p>
+            <section className="about-panel designer-panel">
+              <div className="designer-media">
+                <img src={DESIGNER_PORTRAIT} alt="Retrato de Erika" loading="lazy" decoding="async" />
               </div>
-              <div className="about-block">
-                <h3>Servicios</h3>
-                <div className="services">
-                  <span>Identidad</span>
-                  <span>Editorial</span>
-                  <span>Digital</span>
-                  <span>Web</span>
-                  <span>Fotografia</span>
-                  <span>Publicidad</span>
+              <div className="designer-content">
+                <div className="eyebrow">ERAZ · Perfil creativo</div>
+                <h3>Conoce a tu diseñadora</h3>
+                <h4>Soy Erika, puedes decirme Eri.</h4>
+                <p>
+                  Estudio Diseño Gráfico en la Universidad Intercontinental y estoy detrás de ERAZ. Me gusta trabajar con identidad visual, diseño editorial, ilustración y fotografía. Para empezar un proyecto, busco entender qué necesitas comunicar y encontrar una dirección visual que tenga sentido para tu marca.
+                </p>
+
+                <div className="specialty-selector" role="group" aria-label="Especialidades">
+                  {SPECIALTY_ITEMS.map((item) => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      className={activeSpecialty === item.id ? "active" : ""}
+                      aria-pressed={activeSpecialty === item.id}
+                      onClick={() => setActiveSpecialty(item.id)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="specialty-panel" aria-live="polite">
+                  <div key={selectedSpecialty.id} className="specialty-content">
+                    <strong>{selectedSpecialty.heading}</strong>
+                    <p>{selectedSpecialty.description}</p>
+                  </div>
                 </div>
               </div>
-              <div className="contact-row" id="contacto">
-                <strong>Tienes una idea en mente?</strong>
-                <span>Hablemos de lo que necesitas comunicar.</span>
+            </section>
+
+            <section className="about-panel process-panel">
+              <div className="eyebrow">Metodología ERAZ</div>
+              <h3>De la idea al diseño</h3>
+              <p>
+                Cada proyecto necesita su propio camino. Estos son los pasos que propongo para empezar a trabajar juntos.
+              </p>
+
+              <div className="process-tabs" role="tablist" aria-label="Pasos del proceso">
+                {PROCESS_STEPS.map((step) => (
+                  <button
+                    key={step.id}
+                    id={`tab-${step.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeProcessStep === step.id}
+                    aria-controls={`panel-${step.id}`}
+                    className={activeProcessStep === step.id ? "active" : ""}
+                    onClick={() => setActiveProcessStep(step.id)}
+                  >
+                    <span>{step.number}</span> {step.title}
+                  </button>
+                ))}
               </div>
-            </div>
+
+              <div
+                id={`panel-${selectedStep.id}`}
+                role="tabpanel"
+                aria-labelledby={`tab-${selectedStep.id}`}
+                className="process-content"
+              >
+                <div key={selectedStep.id} className="process-content-inner">
+                  <div className="process-number">{selectedStep.number}</div>
+                  <h4>{selectedStep.title}</h4>
+                  <p>{selectedStep.description}</p>
+                </div>
+              </div>
+            </section>
+
+            <section className="about-panel contact-panel" id="contacto">
+              <div className="eyebrow">Contacto</div>
+              <h3>¿Qué te gustaría crear?</h3>
+              <p>Elige una opción para empezar a contarme tu idea.</p>
+
+              <div className="contact-service-options" role="radiogroup" aria-label="Tipo de proyecto">
+                {CONTACT_SERVICES.map((service) => (
+                  <button
+                    key={service}
+                    type="button"
+                    role="radio"
+                    aria-checked={selectedService === service}
+                    className={selectedService === service ? "active" : ""}
+                    onClick={() => setSelectedService(service)}
+                  >
+                    {service}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                className="contact-cta"
+                onClick={handleContactAction}
+                disabled={!hasRealContactDestination}
+                aria-disabled={!hasRealContactDestination}
+              >
+                Cuéntame tu proyecto
+              </button>
+
+              <a className="contact-mail-link" href={mailToUrl}>
+                Prefiero escribir por correo
+              </a>
+            </section>
           </div>
         </section>
       </main>
 
-      <div className="menu-panel" id="menuPanel">
+      <div className={`menu-panel ${menuOpen ? "open" : ""} ${isCompactHeader ? "hidden-ui" : ""}`} id="menuPanel" aria-hidden={isCompactHeader}>
         <p>Soluciones visuales para ideas que quieren tomar forma.</p>
-        <button type="button" data-view="about">
+        <button type="button" data-view="about" onClick={() => switchView("about")} tabIndex={bottomNavTabIndex}>
           Conoce ERAZ <small>03</small>
         </button>
-        <button type="button" data-view="projects">
+        <button type="button" data-view="projects" onClick={() => switchView("projects")} tabIndex={bottomNavTabIndex}>
           Ver proyectos <small>02</small>
         </button>
-        <button type="button" data-view="gallery">
-          Explorar galeria <small>01</small>
+        <button type="button" data-view="gallery" onClick={() => switchView("gallery")} tabIndex={bottomNavTabIndex}>
+          Explorar galería <small>01</small>
         </button>
       </div>
 
-      <nav className="dock" aria-label="Navegacion principal">
-        <button type="button" className="wordmark" data-view="gallery" aria-label="Ir al inicio">
+      <nav className={`dock ${isCompactHeader ? "hidden-ui" : ""}`} aria-label="Navegación principal" aria-hidden={isCompactHeader}>
+        <button type="button" className="wordmark" data-view="gallery" aria-label="Ir al inicio" onClick={() => switchView("gallery")} tabIndex={bottomNavTabIndex}>
           ERAZ
         </button>
         <span className="divider" />
-        <button type="button" className="active" data-view="gallery">
-          <span>Galeria</span>
+        <button type="button" data-view="gallery" className={activeView === "gallery" ? "active" : ""} onClick={() => switchView("gallery")} tabIndex={bottomNavTabIndex}>
+          <span>Galería</span>
           <span className="num">01</span>
         </button>
-        <button type="button" data-view="projects">
+        <button type="button" data-view="projects" className={activeView === "projects" ? "active" : ""} onClick={() => switchView("projects")} tabIndex={bottomNavTabIndex}>
           <span>Proyectos</span>
           <span className="num">02</span>
         </button>
-        <button type="button" data-view="about">
+        <button type="button" data-view="about" className={activeView === "about" ? "active" : ""} onClick={() => switchView("about")} tabIndex={bottomNavTabIndex}>
           <span>Estudio</span>
           <span className="num">03</span>
         </button>
         <span className="divider" />
-        <button type="button" id="menuToggle" aria-label="Abrir menu">
-          .
+        <button type="button" id="menuToggle" aria-label="Abrir menú" onClick={() => setMenuOpen((value) => !value)} tabIndex={bottomNavTabIndex}>
+          ·
         </button>
       </nav>
 
-      <div className="footer-note">ERAZ - Diseno que conecta y diferencia</div>
+      <div className="footer-note">ERAZ · Diseño que conecta y diferencia</div>
 
-      <div className="detail-backdrop" id="detailBackdrop" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
-        <article className="detail">
-          <button type="button" className="detail-close" id="detailClose" aria-label="Cerrar">
-            x
-          </button>
-          <div className="detail-cover" id="detailCover" />
-          <div className="eyebrow" id="detailMeta" />
-          <h3 id="detailTitle" />
-          <p id="detailText" />
-          <div className="detail-tags">
-            <span>Proyecto academico</span>
-            <span>Portafolio ERAZ</span>
+      <div
+        className={`detail-backdrop ${selectedProject ? "open" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="detailTitle"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeProject();
+        }}
+      >
+        {selectedProject && (
+          <article className="detail detail-large" ref={detailDialogRef}>
+            <button
+              type="button"
+              className="detail-close"
+              aria-label="Cerrar galería"
+              onClick={closeProject}
+              ref={detailCloseRef}
+            >
+              ×
+            </button>
+            <div className="eyebrow" id="detailMeta">
+              {selectedProject.category}
+            </div>
+            <h3 id="detailTitle">{selectedProject.title}</h3>
+            <p>{selectedProject.longDescription}</p>
+
+            <div className="detail-tags">
+              <span>Proyecto académico</span>
+              <span>Portafolio ERAZ</span>
+            </div>
+
+            {selectedProject.images.length > 0 ? (
+              <div className="project-gallery-grid">
+                {selectedProject.images.map((image) => (
+                  <button
+                    type="button"
+                    className="project-gallery-item"
+                    key={image.id}
+                    onClick={() => setLightboxImage(image)}
+                  >
+                    <img
+                      src={image.src}
+                      alt={image.label}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span>{image.label}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="missing-gallery-note">
+                No hay mockups locales disponibles para este proyecto en `public/Proyectos`.
+              </div>
+            )}
+          </article>
+        )}
+      </div>
+
+      <div
+        className={`lightbox-backdrop ${lightboxImage ? "open" : ""}`}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setLightboxImage(null);
+        }}
+      >
+        {lightboxImage && (
+          <div className="lightbox" ref={lightboxRef} role="dialog" aria-modal="true" aria-label={lightboxImage.label}>
+            <button
+              type="button"
+              className="lightbox-close"
+              onClick={() => setLightboxImage(null)}
+              ref={lightboxCloseRef}
+            >
+              Cerrar
+            </button>
+            <img src={lightboxImage.src} alt={lightboxImage.label} />
+            <p>{lightboxImage.label}</p>
           </div>
-        </article>
+        )}
       </div>
     </div>
   );
