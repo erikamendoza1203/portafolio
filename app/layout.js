@@ -1,9 +1,16 @@
-import { Poppins } from "next/font/google";
+import { Lora, Poppins } from "next/font/google";
 import "./globals.css";
 
 const poppins = Poppins({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap"
+});
+
+const lora = Lora({
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-lora",
   display: "swap"
 });
 
@@ -16,7 +23,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="es">
-      <body className={poppins.className}>{children}</body>
+      <body className={`${poppins.className} ${lora.variable}`}>{children}</body>
     </html>
   );
 }
