@@ -3,31 +3,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const AVAILABLE_PROJECT_FILES = [
-  "Laptop plateada con tienda MODAVIVA-1.png",
-  "Mockup móvil de tienda MODAVIVA-2.png",
-  "Mockup móvil de Modaviva en negro-3.png",
-  "Tablet MODAVIVA, moda con propósito-4.png",
-  "MODAVIVA_ diseño web con propósito.png",
-  "Mockup editorial del pasaporte del terror.png",
-  "Misión en Kenia en Instagram.png",
-  "Maqueta de Instagram con Misión Kenya 2027.png",
-  "Tu momento, tu piel, tu cuidado.png",
-  "Mockup de redes sociales para Medysan-6.png",
-  "Mockup de Alúna en Instagram.png",
-  "El signo de la calle sobre piedra.png",
-  "Coco y café para tu ritual.png",
-  "Suavidad floral para tu rutina.png",
-  "Recepción dental moderna con logo MEDYSAN-2.png",
-  "Papelería MEDYSAN sobre mesa clara-1.png",
-  "Mockup de smartphone mostrando anuncio Dove.png",
-  "Manual de identidad visual MEDYSAN-5.png",
-  "La calma de lo simple.png",
-  "Kit de bienvenida dental MEDYSAN-4.png",
-  "Espectacular de Volaris en CDMX.png",
-  "Catrina enmarcada en galería contemporánea.png",
-  "Bordado MEDYSAN en uniforme clínico-3.png",
-  "Bodegón de calabazas y velas.png",
-  "Anuncio Rolex en avenida urbana.png"
+  "laptop-plateada-tienda-modaviva-1.png",
+  "mockup-movil-tienda-modaviva-2.png",
+  "mockup-movil-modaviva-negro-3.png",
+  "tablet-modaviva-moda-con-proposito-4.png",
+  "modaviva-diseno-web-con-proposito.png",
+  "mockup-editorial-pasaporte-terror.png",
+  "mision-kenia-instagram.png",
+  "maqueta-instagram-mision-kenya-2027.png",
+  "tu-momento-tu-piel-tu-cuidado.png",
+  "mockup-redes-sociales-medysan-6.png",
+  "mockup-aluna-instagram.png",
+  "el-signo-de-la-calle-sobre-piedra.png",
+  "coco-cafe-ritual.png",
+  "suavidad-floral-rutina.png",
+  "recepcion-dental-logo-medysan-2.png",
+  "papeleria-medysan-mesa-clara-1.png",
+  "mockup-smartphone-anuncio-dove.png",
+  "manual-identidad-visual-medysan-5.png",
+  "la-calma-de-lo-simple.png",
+  "kit-bienvenida-dental-medysan-4.png",
+  "espectacular-volaris-cdmx.png",
+  "catrina-enmarcada-galeria-contemporanea.png",
+  "bordado-medysan-uniforme-clinico-3.png",
+  "bodegon-calabazas-velas.png",
+  "anuncio-rolex-avenida-urbana.png"
 ];
 
 const FEATURED_GROUPS = [
@@ -326,7 +326,7 @@ function createFileResolver(files) {
 }
 
 function fileToPublicUrl(fileName) {
-  return `/Proyectos/${encodeURIComponent(fileName).replace(/%2F/g, "/")}`;
+  return `/proyectos/${encodeURIComponent(fileName).replace(/%2F/g, "/")}`;
 }
 
 function makePlaceholderCanvas(project, width = 900, height = 620) {
@@ -745,46 +745,165 @@ export default function Home() {
             image.src = src;
           });
 
+        const trimNeutralBorder = (image) => {
+          const maxProbe = 1400;
+          const scale = Math.min(1, maxProbe / Math.max(image.width, image.height));
+          const probeWidth = Math.max(1, Math.round(image.width * scale));
+          const probeHeight = Math.max(1, Math.round(image.height * scale));
+          const probe = document.createElement("canvas");
+          probe.width = probeWidth;
+          probe.height = probeHeight;
+          const probeCtx = probe.getContext("2d");
+          if (!probeCtx) {
+            return { x: 0, y: 0, width: image.width, height: image.height };
+          }
+
+          probeCtx.drawImage(image, 0, 0, probeWidth, probeHeight);
+          const pixels = probeCtx.getImageData(0, 0, probeWidth, probeHeight).data;
+          const maxTrimX = Math.floor(probeWidth * 0.16);
+          const maxTrimY = Math.floor(probeHeight * 0.16);
+          const threshold = 0.986;
+
+          const isNeutral = (index) => {
+            const alpha = pixels[index + 3];
+            if (alpha < 240) return false;
+            const red = pixels[index];
+            const green = pixels[index + 1];
+            const blue = pixels[index + 2];
+            const spread = Math.max(red, green, blue) - Math.min(red, green, blue);
+            const brightness = (red + green + blue) / 3;
+            return brightness > 236 && spread < 20;
+          };
+
+          const rowMostlyNeutral = (row) => {
+            let neutral = 0;
+            for (let x = 0; x < probeWidth; x += 1) {
+              const idx = (row * probeWidth + x) * 4;
+              if (isNeutral(idx)) neutral += 1;
+            }
+            return neutral / probeWidth >= threshold;
+          };
+
+          const colMostlyNeutral = (col) => {
+            let neutral = 0;
+            for (let y = 0; y < probeHeight; y += 1) {
+              const idx = (y * probeWidth + col) * 4;
+              if (isNeutral(idx)) neutral += 1;
+            }
+            return neutral / probeHeight >= threshold;
+          };
+
+          let top = 0;
+          while (top < maxTrimY && rowMostlyNeutral(top)) top += 1;
+          let bottom = probeHeight - 1;
+          while (bottom > probeHeight - 1 - maxTrimY && rowMostlyNeutral(bottom)) bottom -= 1;
+          let left = 0;
+          while (left < maxTrimX && colMostlyNeutral(left)) left += 1;
+          let right = probeWidth - 1;
+          while (right > probeWidth - 1 - maxTrimX && colMostlyNeutral(right)) right -= 1;
+
+          const croppedProbeWidth = right - left + 1;
+          const croppedProbeHeight = bottom - top + 1;
+          if (croppedProbeWidth < probeWidth * 0.7 || croppedProbeHeight < probeHeight * 0.7) {
+            return { x: 0, y: 0, width: image.width, height: image.height };
+          }
+
+          return {
+            x: Math.round(left / scale),
+            y: Math.round(top / scale),
+            width: Math.round(croppedProbeWidth / scale),
+            height: Math.round(croppedProbeHeight / scale)
+          };
+        };
+
         const makeCoverTexture = async (project) => {
           if (!project.coverImage) {
-            return makePlaceholderCanvas(project, 900, 620);
+            const placeholder = makePlaceholderCanvas(project, 900, 620);
+            return {
+              source: placeholder,
+              width: placeholder.width,
+              height: placeholder.height
+            };
           }
           try {
             const image = await loadImage(project.coverImage.src);
+            const crop = trimNeutralBorder(image);
+            const targetMax = 1400;
+            const scale = Math.min(1, targetMax / Math.max(crop.width, crop.height));
             const textureCanvas = document.createElement("canvas");
-            textureCanvas.width = 900;
-            textureCanvas.height = 620;
+            textureCanvas.width = Math.max(1, Math.round(crop.width * scale));
+            textureCanvas.height = Math.max(1, Math.round(crop.height * scale));
             const ctx = textureCanvas.getContext("2d");
-            if (!ctx) return makePlaceholderCanvas(project, 900, 620);
-            ctx.fillStyle = "#f4ece5";
-            ctx.fillRect(0, 0, textureCanvas.width, textureCanvas.height);
-            const scale = Math.min(
-              textureCanvas.width / image.width,
-              textureCanvas.height / image.height
+            if (!ctx) {
+              return {
+                source: image,
+                width: image.width,
+                height: image.height
+              };
+            }
+            ctx.drawImage(
+              image,
+              crop.x,
+              crop.y,
+              crop.width,
+              crop.height,
+              0,
+              0,
+              textureCanvas.width,
+              textureCanvas.height
             );
-            const drawWidth = image.width * scale;
-            const drawHeight = image.height * scale;
-            const offsetX = (textureCanvas.width - drawWidth) / 2;
-            const offsetY = (textureCanvas.height - drawHeight) / 2;
-            ctx.drawImage(image, offsetX, offsetY, drawWidth, drawHeight);
-            return textureCanvas;
+            return {
+              source: textureCanvas,
+              width: textureCanvas.width,
+              height: textureCanvas.height
+            };
           } catch (_error) {
-            return makePlaceholderCanvas(project, 900, 620);
+            const placeholder = makePlaceholderCanvas(project, 900, 620);
+            return {
+              source: placeholder,
+              width: placeholder.width,
+              height: placeholder.height
+            };
           }
         };
 
         for (const project of projects) {
-          const textureCanvas = await makeCoverTexture(project);
+          const textureData = await makeCoverTexture(project);
           if (!active) return;
-          const texture = new THREE.CanvasTexture(textureCanvas);
+          const texture = new THREE.CanvasTexture(textureData.source);
           texture.colorSpace = THREE.SRGBColorSpace;
+          texture.minFilter = THREE.LinearMipmapLinearFilter;
+          texture.magFilter = THREE.LinearFilter;
           const material = new THREE.MeshBasicMaterial({
             map: texture,
             transparent: true,
             side: THREE.DoubleSide
           });
-          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.2), material);
+          const aspect = textureData.width / textureData.height;
+          const longSide = 1.72;
+          let planeWidth = aspect >= 1 ? longSide : longSide * aspect;
+          let planeHeight = aspect >= 1 ? longSide / aspect : longSide;
+          const minSide = 0.78;
+          if (planeWidth < minSide) {
+            const boost = minSide / planeWidth;
+            planeWidth *= boost;
+            planeHeight *= boost;
+          }
+          if (planeHeight < minSide) {
+            const boost = minSide / planeHeight;
+            planeWidth *= boost;
+            planeHeight *= boost;
+          }
+          const maxSide = 2.04;
+          if (planeWidth > maxSide || planeHeight > maxSide) {
+            const shrink = maxSide / Math.max(planeWidth, planeHeight);
+            planeWidth *= shrink;
+            planeHeight *= shrink;
+          }
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(planeWidth, planeHeight), material);
           mesh.userData.projectId = project.id;
+          mesh.userData.planeWidth = planeWidth;
+          mesh.userData.planeHeight = planeHeight;
           group.add(mesh);
           meshes.push(mesh);
         }
@@ -798,11 +917,23 @@ export default function Home() {
           const logo = document.querySelector(".brand")?.getBoundingClientRect();
           const dock = document.querySelector(".dock")?.getBoundingClientRect();
           const hint = document.querySelector(".sphere-hint")?.getBoundingClientRect();
+          const maxPlaneHeight = Math.max(...meshes.map((mesh) => mesh.userData.planeHeight || 1.2));
+          const maxPlaneWidth = Math.max(...meshes.map((mesh) => mesh.userData.planeWidth || 1.75));
 
           camera.aspect = window.innerWidth / window.innerHeight;
           const tanV = Math.tan((52 * Math.PI) / 180 / 2);
           const tanH = tanV * camera.aspect;
           let distance = narrow ? 13.5 : 11.6;
+          const cardPx = (d) => (maxPlaneHeight * vh) / (2 * d * tanV);
+          const verticalGap = Math.max(32, Math.min(96, vh * 0.12));
+          const maxCardPixels = verticalGap + 44;
+          if (cardPx(distance) > maxCardPixels) {
+            distance *= cardPx(distance) / maxCardPixels;
+          }
+          const cardNdcW = maxPlaneWidth / (distance * tanH);
+          if (cardNdcW > (narrow ? 0.33 : 0.41)) {
+            distance *= cardNdcW / (narrow ? 0.33 : 0.41);
+          }
           camera.position.z = distance;
           camera.updateProjectionMatrix();
 
@@ -1328,7 +1459,7 @@ export default function Home() {
               </div>
             ) : (
               <div className="missing-gallery-note">
-                No hay mockups locales disponibles para este proyecto en `public/Proyectos`.
+                No hay mockups locales disponibles para este proyecto en `public/proyectos`.
               </div>
             )}
           </article>
