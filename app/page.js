@@ -35,6 +35,7 @@ const FEATURED_GROUPS = [
     id: "medysan",
     title: "MEDYSAN",
     category: "Identidad visual",
+    filterCategory: "identidad-visual",
     shortDescription:
       "Identidad visual para una marca dental, aplicada en papelería, espacios, uniformes y comunicación digital.",
     longDescription:
@@ -52,6 +53,7 @@ const FEATURED_GROUPS = [
     id: "rolex",
     title: "Rolex",
     category: "Diseño publicitario",
+    filterCategory: "publicidad",
     shortDescription:
       "Propuesta de anuncio para Rolex presentada en un soporte publicitario urbano.",
     longDescription:
@@ -62,6 +64,7 @@ const FEATURED_GROUPS = [
     id: "volaris",
     title: "Volaris",
     category: "Diseño publicitario",
+    filterCategory: "publicidad",
     shortDescription:
       "Propuesta gráfica para Volaris aplicada en un espectacular urbano.",
     longDescription:
@@ -72,6 +75,7 @@ const FEATURED_GROUPS = [
     id: "el-signo-de-la-calle",
     title: "El signo de la calle",
     category: "Diseño editorial",
+    filterCategory: "editorial",
     shortDescription:
       "Proyecto editorial presentado mediante un mockup de la publicación.",
     longDescription:
@@ -82,6 +86,7 @@ const FEATURED_GROUPS = [
     id: "aluna",
     title: "Alúna",
     category: "Diseño para redes sociales",
+    filterCategory: null,
     shortDescription:
       "Pieza de comunicación digital para Alúna presentada en Instagram.",
     longDescription:
@@ -92,6 +97,7 @@ const FEATURED_GROUPS = [
     id: "dove",
     title: "Dove",
     category: "Diseño publicitario",
+    filterCategory: "publicidad",
     shortDescription:
       "Propuesta publicitaria para Dove y su adaptación a una publicación móvil.",
     longDescription:
@@ -105,6 +111,7 @@ const FEATURED_GROUPS = [
     id: "coco-y-cafe",
     title: "Coco y café",
     category: "Diseño publicitario",
+    filterCategory: "publicidad",
     shortDescription:
       "Anuncio de producto con una composición centrada en coco y café.",
     longDescription:
@@ -115,6 +122,7 @@ const FEATURED_GROUPS = [
     id: "la-calma-de-lo-simple",
     title: "La calma de lo simple",
     category: "Diseño publicitario",
+    filterCategory: "publicidad",
     shortDescription:
       "Pieza publicitaria con fotografía y texto en una composición de tonos claros.",
     longDescription:
@@ -125,6 +133,7 @@ const FEATURED_GROUPS = [
     id: "suavidad-floral",
     title: "Suavidad floral",
     category: "Diseño publicitario",
+    filterCategory: "publicidad",
     shortDescription:
       "Anuncio de producto con elementos florales y una paleta rosa.",
     longDescription:
@@ -135,6 +144,7 @@ const FEATURED_GROUPS = [
     id: "bodegon-calabazas-velas",
     title: "Bodegón de calabazas y velas",
     category: "Ilustración",
+    filterCategory: "ilustracion",
     shortDescription:
       "Bodegón presentado como una pieza enmarcada en un espacio de exhibición.",
     longDescription:
@@ -145,6 +155,7 @@ const FEATURED_GROUPS = [
     id: "catrina",
     title: "Catrina",
     category: "Ilustración",
+    filterCategory: "ilustracion",
     shortDescription:
       "Ilustración de una catrina presentada en un espacio de galería.",
     longDescription:
@@ -158,6 +169,7 @@ const LEGACY_PROJECTS = [
     id: "pasaporte-terror",
     title: "Pasaporte del terror",
     category: "Diseño editorial",
+    filterCategory: "editorial",
     shortDescription:
       "Diseño editorial inspirado en relatos de terror con una dirección visual común.",
     longDescription:
@@ -174,6 +186,7 @@ const LEGACY_PROJECTS = [
     id: "mision-internacional",
     title: "Misión internacional",
     category: "Comunicación · Motion",
+    filterCategory: null,
     shortDescription:
       "Pieza audiovisual con narración, mapas y recursos animados de tono cálido.",
     longDescription:
@@ -194,6 +207,7 @@ const LEGACY_PROJECTS = [
     id: "moda-viva",
     title: "Moda Viva",
     category: "Diseño web · Prototipo",
+    filterCategory: "diseno-web",
     shortDescription:
       "Exploración de tienda digital para moda sustentable con enfoque editorial.",
     longDescription:
@@ -291,6 +305,16 @@ const CONTACT_SERVICES = [
   "Digital",
   "Web",
   "Fotografía"
+];
+
+const PROJECT_FILTERS = [
+  { id: "all", label: "Todos" },
+  { id: "identidad-visual", label: "Identidad visual" },
+  { id: "publicidad", label: "Publicidad" },
+  { id: "editorial", label: "Editorial" },
+  { id: "ilustracion", label: "Ilustración" },
+  { id: "fotografia", label: "Fotografía" },
+  { id: "diseno-web", label: "Diseño web" }
 ];
 
 const WHATSAPP_RAW_NUMBER = "55 18 26 94 46";
@@ -478,6 +502,7 @@ export default function Home() {
   const [activeSpecialty, setActiveSpecialty] = useState(SPECIALTY_ITEMS[0].id);
   const [activeProcessStep, setActiveProcessStep] = useState(PROCESS_STEPS[0].id);
   const [selectedService, setSelectedService] = useState(CONTACT_SERVICES[0]);
+  const [activeProjectFilter, setActiveProjectFilter] = useState("all");
   const [selectedProjectId, setSelectedProjectId] = useState(null);
   const [lightboxImage, setLightboxImage] = useState(null);
 
@@ -486,6 +511,28 @@ export default function Home() {
     SPECIALTY_ITEMS.find((item) => item.id === activeSpecialty) ?? SPECIALTY_ITEMS[0];
   const selectedStep =
     PROCESS_STEPS.find((item) => item.id === activeProcessStep) ?? PROCESS_STEPS[0];
+  const availableProjectFilters = useMemo(() => {
+    const countByFilter = projects.reduce((acc, project) => {
+      if (!project.filterCategory) return acc;
+      acc[project.filterCategory] = (acc[project.filterCategory] ?? 0) + 1;
+      return acc;
+    }, {});
+
+    return PROJECT_FILTERS.filter((filter) => {
+      if (filter.id === "all") return true;
+      return (countByFilter[filter.id] ?? 0) > 0;
+    });
+  }, [projects]);
+  const visibleProjects = useMemo(() => {
+    if (activeProjectFilter === "all") return projects;
+    return projects.filter((project) => project.filterCategory === activeProjectFilter);
+  }, [projects, activeProjectFilter]);
+  const activeFilterLabel =
+    availableProjectFilters.find((filter) => filter.id === activeProjectFilter)?.label ??
+    "Todos";
+  const filteredCountText = `${visibleProjects.length} proyecto${
+    visibleProjects.length === 1 ? "" : "s"
+  }`;
   const hasRealContactDestination = true;
   const whatsappUrl = useMemo(() => {
     const digits = WHATSAPP_RAW_NUMBER.replace(/\D/g, "");
@@ -605,6 +652,14 @@ export default function Home() {
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [mobileTopMenuOpen]);
+
+  useEffect(() => {
+    if (activeProjectFilter === "all") return;
+    const stillAvailable = availableProjectFilters.some(
+      (filter) => filter.id === activeProjectFilter
+    );
+    if (!stillAvailable) setActiveProjectFilter("all");
+  }, [activeProjectFilter, availableProjectFilters]);
 
   useEffect(() => {
     if (!selectedProject) return undefined;
@@ -1217,8 +1272,26 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="project-grid" id="projectGrid">
-            {projects.map((project, index) => (
+          <div className="project-filters" role="group" aria-label="Filtrar proyectos por categoría">
+            {availableProjectFilters.map((filter) => (
+              <button
+                key={filter.id}
+                type="button"
+                className={activeProjectFilter === filter.id ? "active" : ""}
+                aria-pressed={activeProjectFilter === filter.id}
+                onClick={() => setActiveProjectFilter(filter.id)}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
+
+          <p className="project-count" aria-live="polite" aria-atomic="true">
+            {filteredCountText} · {activeFilterLabel}
+          </p>
+
+          <div className="project-grid" id="projectGrid" key={activeProjectFilter}>
+            {visibleProjects.map((project, index) => (
               <article key={project.id} className="project-card-wrap">
                 <button
                   type="button"
